@@ -7,7 +7,7 @@ class CSAgentState(TypedDict):
     # Histórico conversacional do LangGraph
     messages: Annotated[list[AnyMessage], add_messages]
 
-    # Dados operacionais extraídos durante a execução
+    # Dados operacionais extraídos durante a execução 
     empresa_id: Optional[int]
     nome_fantasia: Optional[str]
     cnpj: Optional[str]
@@ -15,10 +15,9 @@ class CSAgentState(TypedDict):
     plano_assinatura: Optional[str]
     status_assinatura: Optional[str]
     saldo_atual_api: Optional[int]
+    creditos_solicitados: Optional[int]
 
     # Controle de validação, desfecho e iterações
     violacao_regra: Optional[str]
     status_operacao: str
     iteracoes: int
-
-
