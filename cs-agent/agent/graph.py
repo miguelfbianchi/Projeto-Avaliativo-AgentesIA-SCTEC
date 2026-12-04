@@ -44,7 +44,7 @@ def rule_validation_node(state: CSAgentState) -> dict:
     """
     Nó intermediário de validação:
     1. Sincroniza os dados estruturados retornados pelas tools anteriores no State.
-    2. Bloqueia qualquer tentativa de chamada a `incluir_creditos_api` se o contrato não estiver ATIVO
+    2. Bloqueia qualquer tentativa de chamada a `add_api_credits` se o contrato não estiver ATIVO
        ou se os créditos ultrapassarem 3000 unidades / forem inválidos.
     """
     updates: dict = {"violacao_regra": None}
@@ -56,10 +56,11 @@ def rule_validation_node(state: CSAgentState) -> dict:
         text = str(msg.content)
         if text.startswith("CLIENTES_ENCONTRADOS:"):
             try:
-                lista = ast.literal_eval(text.split(":"), 1)[1].strip()
+                lista = ast.literal_eval(text.split(":", 1)[1].strip())
                 if len(lista) == 1:
                     updates["empresa_id"] = lista[0]["id"]
                     updates["nome_fantasia"] = lista[0]["nome_fantasia"]
+                    updates["cnpj"] = lista[0]["cnpj"]
             except Exception:
                 pass
         elif text.startswith("ASSINATURAS_ENCONTRADAS:"):  
@@ -67,10 +68,10 @@ def rule_validation_node(state: CSAgentState) -> dict:
                 assinaturas = ast.literal_eval(text.split(":", 1)[1].strip())
                 if assinaturas:
                     a = assinaturas[0]
-                    updates["assinatura_id"] = c["id"]
-                    updates["plano_assinatura"] = c["plano"]
-                    updates["status_assinatura"] = c["status"]
-                    updates["saldo_atual_api"] = c["saldo_creditos_api"]
+                    updates["assinatura_id"] = a["id"]
+                    updates["plano_assinatura"] = a["plano"]
+                    updates["status_assinatura"] = a["status"]
+                    updates["saldo_atual_api"] = a["saldo_creditos_api"]
             except Exception:
                 pass
         elif text.startswith("CREDITOS_INCLUIDOS_SUCESSO:"):
@@ -78,7 +79,7 @@ def rule_validation_node(state: CSAgentState) -> dict:
                 c = ast.literal_eval(text.split(":", 1)[1].strip())
                 updates["saldo_atual_api"] = c["saldo_creditos_api"]
                 updates["status_operacao"] = "CREDITOS_INCLUIDOS"
-            except Exception:
+            except Exception as e:
                 pass
 
     status_assinatura_atual = updates.get("status_assinatura", state.get("status_assinatura"))
@@ -90,9 +91,9 @@ def rule_validation_node(state: CSAgentState) -> dict:
         motivo_bloqueio = None
 
         for tc in last_message.tool_calls:
-            if tc["name"] == "incluir_creditos_api":
+            if tc["name"] == "add_api_credits":
                 args = tc["args"]
-                qtd = int(args.get("quantidade", 0))
+                qtd = int(args.get("creditos_api", 0))
                 updates["creditos_solicitados"] = qtd
 
                 if qtd <= 0 or qtd > LIMITE_MAXIMO_CREDITOS_API:
@@ -145,7 +146,9 @@ def route_after_reasoning(state: CSAgentState) -> Literal["validate_rules", "fin
 
 # Função de roteamento após a validação de regras de negócio
 def route_after_validation(state: CSAgentState) -> Literal["reasoning", "execute_tools"]:
-    if state.get("violacao_regra"):
+     # Se houve violação de regra OU se acabou de voltar da execução de uma tool (ToolMessage), vai para o reasoning
+    if state.get("violacao_regra") or isinstance(state["messages"][-1], ToolMessage):
+    #if state.get("violacao_regra"):
         return "reasoning"
     return "execute_tools"
 
@@ -174,7 +177,8 @@ def build_cs_graph():
             "execute_tools":"execute_tools",
         },
     )
-    workflow.add_edge("execute_tools", "reasoning")
+    #workflow.add_edge("execute_tools", "reasoning")
+    workflow.add_edge("execute_tools", "validate_rules")
     workflow.add_edge("final_response", END)
 
     return workflow.compile()
