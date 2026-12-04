@@ -32,6 +32,15 @@ Apresente um resumo claro e estruturado contendo:
 - Resultado da validação das regras de negócio;
 - Status da inclusão de créditos (concluída com novo saldo ou recusada com justificativa).
 """
+# OBSERVAÇÃO IMPORTANTE:
+#     O item 3 do prompt original está abaixo. ESte trecho trata das instruções para inclusão de créditos. Como ele continha instruções
+#     para não chamar a ferramente correspondente caso o pedido estivesse fora do intervalo estabelecido, o fluxo de atualização do
+#     estado do agente ficava prejudicado, resultado em campos nulos no json de resposta da API.
+
+#     Foi feita uma opção de retirar esta trava no prompt e deixar para que a verificação seja feita diretamente no código (sem perda
+#     de robustez) e evitando que o fluxo fosse interrompido prematuramente, sem atualização das informações para resposta
+
+#     A melhor opção seria ajustar a estrutura do código do agente (grafo) mas devido ao curto espaço de tempo, optei pela solução apresentada.
 
 #3. **Validar e Incluir Créditos:** Caso a solicitação envolva inclusão de créditos extras, verifique rigorosamente:
 #   - A assinatura deve estar com status **`ATIVA`**.

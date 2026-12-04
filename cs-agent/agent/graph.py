@@ -79,7 +79,7 @@ def rule_validation_node(state: CSAgentState) -> dict:
                 c = ast.literal_eval(text.split(":", 1)[1].strip())
                 updates["saldo_atual_api"] = c["saldo_creditos_api"]
                 updates["status_operacao"] = "CREDITOS_INCLUIDOS"
-            except Exception as e:
+            except Exception:
                 pass
 
     status_assinatura_atual = updates.get("status_assinatura", state.get("status_assinatura"))
